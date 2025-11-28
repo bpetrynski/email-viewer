@@ -450,6 +450,31 @@ struct HTMLBodyView: NSViewRepresentable {
                     padding-left: 12px;
                     color: #666;
                 }
+                /* Outlook quoted content styles */
+                div[style*="border:none;border-left:solid"],
+                div[style*="border-left:solid blue"],
+                div[style*="border-left:solid #1010FF"],
+                div.gmail_quote,
+                div.OutlookMessageHeader,
+                div[id="divRplyFwdMsg"],
+                div[id="appendonsend"],
+                .MsoNormal[style*="margin-left"] {
+                    border-left: 3px solid #ccc;
+                    padding-left: 12px;
+                    margin-left: 8px;
+                    color: #555;
+                }
+                /* Nested quotes get more indentation */
+                div[style*="border-left"] div[style*="border-left"],
+                blockquote blockquote {
+                    margin-left: 8px;
+                }
+                @media (prefers-color-scheme: dark) {
+                    blockquote, div[style*="border-left"], div.gmail_quote {
+                        border-left-color: #666;
+                        color: #aaa;
+                    }
+                }
                 table { border-collapse: collapse; max-width: 100%; }
                 td, th { padding: 4px 8px; }
                 a { cursor: pointer; }
@@ -717,19 +742,26 @@ class AttachmentListNSView: NSView {
         
         stackView = NSStackView()
         stackView.orientation = .horizontal
+        stackView.alignment = .centerY
         stackView.spacing = 8
-        stackView.edgeInsets = NSEdgeInsets(top: 4, left: 12, bottom: 8, right: 12)
+        stackView.edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
         stackView.translatesAutoresizingMaskIntoConstraints = false
         
         scrollView.documentView = stackView
         addSubview(scrollView)
+        
+        // Fixed height for the row - chips are ~52px, add 8px for 4px padding top/bottom
+        let rowHeight: CGFloat = 60
         
         NSLayoutConstraint.activate([
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            heightAnchor.constraint(equalToConstant: 68)
+            heightAnchor.constraint(equalToConstant: rowHeight),
+            
+            // Force stackView to fill scroll view height for proper centering
+            stackView.heightAnchor.constraint(equalToConstant: rowHeight)
         ])
     }
     
@@ -901,7 +933,7 @@ class AttachmentChipNSView: NSView {
         let container = NSView()
         container.wantsLayer = true
         container.layer?.cornerRadius = 4
-        container.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.3).cgColor
+        container.layer?.backgroundColor = NSColor.clear.cgColor
         container.translatesAutoresizingMaskIntoConstraints = false
         
         NSLayoutConstraint.activate([
@@ -969,15 +1001,15 @@ class AttachmentChipNSView: NSView {
         layer?.cornerRadius = 8
         
         if isSelected {
-            layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.15).cgColor
+            layer?.backgroundColor = NSColor.white.cgColor
             layer?.borderWidth = 2
             layer?.borderColor = NSColor.controlAccentColor.cgColor
         } else if isHovered {
-            layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.08).cgColor
-            layer?.borderWidth = 0.5
+            layer?.backgroundColor = NSColor.white.cgColor
+            layer?.borderWidth = 1
             layer?.borderColor = NSColor.separatorColor.cgColor
         } else {
-            layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.2).cgColor
+            layer?.backgroundColor = NSColor.white.cgColor
             layer?.borderWidth = 0.5
             layer?.borderColor = NSColor.separatorColor.cgColor
         }

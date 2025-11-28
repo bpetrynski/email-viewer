@@ -149,6 +149,14 @@ class EmailParser {
             errorSem.wait()
             
             if process.terminationStatus != 0 {
+                // Try to parse JSON output first - the Python script may include error details in JSON
+                if let jsonString = String(data: outputData, encoding: .utf8), !jsonString.isEmpty {
+                    let parsedEmail = parseJSON(jsonString)
+                    if parsedEmail.error != nil {
+                        return parsedEmail
+                    }
+                }
+                // Fall back to stderr if no JSON error
                 let errorString = String(data: errorData, encoding: .utf8) ?? "Unknown error"
                 email.error = "Parser failed (exit \(process.terminationStatus)): \(errorString)"
                 return email
